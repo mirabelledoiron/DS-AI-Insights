@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DS × AI — Use Case Insights</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --snow:     #F5F9F8;
+      --mist:     #A1A2AB;
+      --fog:      #575669;
+      --dusk:     #3B3A4A;
+      --midnight: #252330;
+      --plum:     #595168;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; margin: 0; padding: 0; }
+    body { font-family: 'Inter', system-ui, sans-serif; background: var(--snow); color: var(--midnight); }
+
+    .text-snow     { color: var(--snow); }
+    .text-mist     { color: var(--mist); }
+    .text-fog      { color: var(--fog); }
+    .text-midnight { color: var(--midnight); }
+    .text-plum     { color: var(--plum); }
+
+    /* Sticky bars — must span full viewport width */
+    .sticky-bar {
+      width: 100%;
+      background: #ffffff;
+      position: sticky;
+      left: 0;
+      right: 0;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid rgba(161, 162, 171, 0.35);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+      border-color: var(--plum);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(89, 81, 104, 0.12);
+    }
+
+    .filter-chip {
+      font-size: 11px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid rgba(161, 162, 171, 0.5);
+      color: var(--fog);
+      background: transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .filter-chip:hover { border-color: var(--fog); color: var(--midnight); }
+    .filter-chip.active { background: var(--midnight); border-color: var(--midnight); color: var(--snow); }
+
+    .filter-label {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--mist);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .category-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: rgba(89, 81, 104, 0.08);
+      border: 1px solid rgba(89, 81, 104, 0.25);
+      color: var(--plum);
+    }
+
+    .approach-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 500;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: rgba(37, 35, 48, 0.05);
+      border: 1px solid rgba(37, 35, 48, 0.12);
+      color: var(--fog);
+    }
+
+    .maturity-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot-experimental { background: var(--mist); }
+    .dot-proven       { background: var(--plum); }
+    .dot-production   { background: var(--midnight); }
+    .text-maturity-experimental { color: var(--mist); }
+    .text-maturity-proven       { color: var(--plum); }
+    .text-maturity-production   { color: var(--midnight); }
+
+    .broke-section {
+      border-left: 2px solid rgba(89, 81, 104, 0.35);
+      padding-left: 10px;
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+
+    .card-footer {
+      padding: 12px 20px;
+      border-top: 1px solid rgba(161, 162, 171, 0.2);
+      background: var(--snow);
+    }
+
+    .tool-badge {
+      font-size: 11px;
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: #ffffff;
+      color: var(--fog);
+      border: 1px solid rgba(161, 162, 171, 0.35);
+    }
+
+    .evidence-link {
+      font-size: 11px;
+      color: var(--mist);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      transition: color 0.1s;
+    }
+    .evidence-link:hover { color: var(--midnight); }
+
+    .verified-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: rgba(89, 81, 104, 0.08);
+      border: 1px solid rgba(89, 81, 104, 0.25);
+      color: var(--plum);
+    }
+
+    details > summary { list-style: none; cursor: pointer; }
+    details > summary::-webkit-details-marker { display: none; }
+    details[open] .chevron { transform: rotate(180deg); }
+    .chevron { transition: transform 0.2s ease; flex-shrink: 0; }
+
+    input[type="search"]::-webkit-search-cancel-button { display: none; }
+    .search-input {
+      background: #ffffff;
+      border: 1px solid rgba(161, 162, 171, 0.5);
+      border-radius: 8px;
+      color: var(--midnight);
+      font-size: 13px;
+      padding: 7px 14px 7px 36px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .search-input::placeholder { color: var(--mist); }
+    .search-input:focus { border-color: var(--plum); }
+
+    .vdivider { width: 1px; height: 20px; background: rgba(161,162,171,0.35); flex-shrink: 0; }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 99px;
+      border: 1px solid rgba(161,162,171,0.35);
+      background: #ffffff;
+      color: var(--fog);
+    }
+    .stat-pill .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Responsive: hide count on very small screens */
+    @media (max-width: 480px) {
+      .count-label { display: none; }
+      .filter-label { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="sticky-bar top-0 z-20" style="border-bottom: 1px solid rgba(161,162,171,0.25); top: 0;">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-3 sm:gap-6">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div style="background: var(--plum);" class="w-7 h-7 rounded-md flex items-center justify-center shrink-0">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <rect x="1" y="1" width="5" height="5" rx="1" fill="white"/>
+            <rect x="8" y="1" width="5" height="5" rx="1" fill="white" opacity="0.4"/>
+            <rect x="1" y="8" width="5" height="5" rx="1" fill="white" opacity="0.4"/>
+            <rect x="8" y="8" width="5" height="5" rx="1" fill="white"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-midnight text-sm tracking-tight whitespace-nowrap">DS × AI Insights</span>
+      </div>
+
+      <div class="relative flex-1 min-w-0">
+        <svg style="color: var(--mist);" class="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" width="14" height="14" viewBox="0 0 15 15" fill="none">
+          <path d="M10 6.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM9.5 10.207l3.146 3.147a.5.5 0 0 0 .708-.708L10.207 9.5A4.5 4.5 0 1 0 9.5 10.207Z" fill="currentColor"/>
+        </svg>
+        <input id="search" type="search" placeholder="Search use cases..." class="search-input" />
+      </div>
+
+      <div class="count-label text-sm shrink-0" style="color: var(--fog);">
+        <span id="count" class="font-semibold" style="color: var(--midnight);">15</span>
+        <span class="hidden sm:inline"> use cases</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Filters -->
+  <div class="sticky-bar z-10" style="border-bottom: 1px solid rgba(161,162,171,0.15); top: 57px;">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex items-center gap-4 overflow-x-auto">
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="filter-label">Category</span>
+        <div class="flex items-center gap-1.5">
+          <button class="filter-chip active" data-filter="category" data-value="all">All</button>
+          <button class="filter-chip" data-filter="category" data-value="Tokens">Tokens</button>
+          <button class="filter-chip" data-filter="category" data-value="Components">Components</button>
+          <button class="filter-chip" data-filter="category" data-value="Docs">Docs</button>
+          <button class="filter-chip" data-filter="category" data-value="Governance">Governance</button>
+          <button class="filter-chip" data-filter="category" data-value="Tooling">Tooling</button>
+          <button class="filter-chip" data-filter="category" data-value="Accessibility">Accessibility</button>
+        </div>
+      </div>
+
+      <div class="vdivider"></div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="filter-label">Approach</span>
+        <div class="flex items-center gap-1.5">
+          <button class="filter-chip active" data-filter="approach" data-value="all">All</button>
+          <button class="filter-chip" data-filter="approach" data-value="LLM">LLM</button>
+          <button class="filter-chip" data-filter="approach" data-value="Static analysis">Static analysis</button>
+          <button class="filter-chip" data-filter="approach" data-value="Rule engine">Rule engine</button>
+          <button class="filter-chip" data-filter="approach" data-value="CI pipeline">CI pipeline</button>
+          <button class="filter-chip" data-filter="approach" data-value="Automation">Automation</button>
+        </div>
+      </div>
+
+      <div class="vdivider"></div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="filter-label">Maturity</span>
+        <div class="flex items-center gap-1.5">
+          <button class="filter-chip active" data-filter="maturity" data-value="all">All</button>
+          <button class="filter-chip" data-filter="maturity" data-value="Experimental">Experimental</button>
+          <button class="filter-chip" data-filter="maturity" data-value="Proven">Proven</button>
+          <button class="filter-chip" data-filter="maturity" data-value="Production">Production</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Intro -->
+  <div class="w-full">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-6">
+      <div class="flex flex-col gap-3 w-full">
+        <h1 class="text-lg sm:text-xl font-semibold leading-snug" style="color: var(--midnight);">AI & Automation Use Cases for Design Systems</h1>
+        <p class="text-sm leading-relaxed w-full" style="color: var(--fog);">
+          A practitioner-curated collection of real examples from teams shipping design systems at scale.
+          No analyst reports — only verified sources: GitHub repos, engineering blogs, and conference talks
+          from the DS community itself. Maturity is based on public evidence, not claims.
+        </p>
+        <div class="flex items-center gap-2 flex-wrap pt-1">
+          <span class="stat-pill"><span class="dot" style="background: var(--midnight)"></span>Production</span>
+          <span class="stat-pill"><span class="dot" style="background: var(--plum)"></span>Proven</span>
+          <span class="stat-pill"><span class="dot" style="background: var(--mist)"></span>Experimental</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <main class="w-full">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 pb-16">
+      <div id="grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="empty" class="hidden text-center py-20" style="color: var(--mist);">
+        <p class="text-sm">No use cases match your search.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const MATURITY_DOT  = { Experimental: 'dot-experimental', Proven: 'dot-proven', Production: 'dot-production' };
+    const MATURITY_TEXT = { Experimental: 'text-maturity-experimental', Proven: 'text-maturity-proven', Production: 'text-maturity-production' };
+
+    const useCases = [
+      {
+        id: 1,
+        title: "Automated component docs from Storybook stories",
+        category: "Docs", approach: "Automation", maturity: "Production",
+        summary: "Storybook Autodocs parses CSF story metadata and prop types to automatically generate documentation pages — no manual writing required.",
+        aiApproach: "Storybook reads JSDoc comments and TypeScript prop types from story files to generate docs pages. Teams layer LLM summarization on top for richer descriptions.",
+        outcome: "Eliminates docs drift — documentation stays synchronized with component APIs automatically. Widely adopted across major DS teams.",
+        tools: ["Storybook Autodocs", "TypeScript"],
+        broke: "Docs quality is only as good as the stories and prop types. Missing JSDoc = thin documentation.",
+        verified: true,
+        evidence: [
+          { label: "Storybook Autodocs — official docs", url: "https://storybook.js.org/docs/writing-docs/autodocs" },
+          { label: "Chromatic: documentation pipelines", url: "https://www.chromatic.com/blog/" }
+        ]
+      },
+      {
+        id: 2,
+        title: "Design token extraction and sync from Figma",
+        category: "Tokens", approach: "CI pipeline", maturity: "Production",
+        summary: "CI pipelines extract design tokens from Figma using Tokens Studio or the Figma API, transform them with Style Dictionary, and rebuild token packages on every design change.",
+        aiApproach: "Style Dictionary transform pipeline + Figma Tokens / Tokens Studio for Figma-side management. Some teams add AI validation to catch semantic naming issues.",
+        outcome: "Single source of truth between design and code. Reduces token drift — design changes propagate automatically to code packages.",
+        tools: ["Style Dictionary", "Tokens Studio", "Figma API"],
+        broke: "Pipeline complexity grows fast. Semantic token relationships (especially dark mode) still need manual design decisions.",
+        verified: true,
+        evidence: [
+          { label: "Amazon Style Dictionary — GitHub", url: "https://github.com/amzn/style-dictionary" },
+          { label: "Tokens Studio", url: "https://tokens.studio/" },
+          { label: "Brad Frost — Design Tokens: Bridging Design and Development", url: "https://bradfrost.com/blog/post/design-tokens/" }
+        ]
+      },
+      {
+        id: 3,
+        title: "Lint design system usage in consumer codebases",
+        category: "Governance", approach: "Static analysis", maturity: "Proven",
+        summary: "ESLint plugins with custom rules enforce correct usage of design system components and tokens — flagging non-compliant imports, deprecated props, and raw hex values at PR time.",
+        aiApproach: "Static AST analysis via ESLint plugins and custom rules. Some teams are experimenting with LLMs to detect semantic violations not caught by rules.",
+        outcome: "Prevents DS drift before PRs merge. Shopify Polaris uses this to enforce component API compliance across all of Shopify's codebase.",
+        tools: ["ESLint", "AST analysis"],
+        broke: "Custom rules require ongoing maintenance as the DS evolves. False positives erode trust if rules are too aggressive.",
+        verified: true,
+        evidence: [
+          { label: "Shopify Polaris — GitHub (ESLint plugin)", url: "https://github.com/Shopify/polaris" },
+          { label: "Shopify Engineering", url: "https://shopify.engineering/" }
+        ]
+      },
+      {
+        id: 4,
+        title: "Automated accessibility validation during development",
+        category: "Accessibility", approach: "Rule engine", maturity: "Production",
+        summary: "axe-core integrated into Storybook and CI catches WCAG violations on every component render — color contrast, missing ARIA labels, keyboard focus issues.",
+        aiApproach: "axe-core rule engine runs automated a11y checks. Storybook a11y addon surfaces violations per story. AI increasingly used to suggest remediation.",
+        outcome: "Prevents accessibility regressions from shipping. Used across GitHub Primer, Salesforce SLDS, and most major DS teams.",
+        tools: ["axe-core", "Storybook a11y addon", "CI"],
+        broke: "Automated checks catch ~30% of real accessibility issues. Dynamic interactions, screen reader experience, and cognitive a11y still need manual testing.",
+        verified: true,
+        evidence: [
+          { label: "Deque axe-core — GitHub", url: "https://github.com/dequelabs/axe-core" },
+          { label: "GitHub Primer Design System", url: "https://primer.style/" },
+          { label: "Salesforce Lightning Design System", url: "https://www.lightningdesignsystem.com/" }
+        ]
+      },
+      {
+        id: 5,
+        title: "AI-powered Storybook story generator CLI",
+        category: "Docs", approach: "LLM", maturity: "Proven",
+        summary: "A custom CLI that takes a component file path, analyzes the source with an LLM to extract props and structure, then writes a comprehensive, standardized Storybook story — enforcing consistency across all contributors.",
+        aiApproach: "Node.js CLI analyzes component source to extract props and variants, passes structured context to an LLM with a story format prompt, writes the output file automatically.",
+        outcome: "30–45 minutes saved per component. 100+ developer hours saved across a 200-component DS. 2× more comprehensive stories with consistent structure regardless of who authors them.",
+        tools: ["LLM API", "Node.js", "Storybook"],
+        broke: "Story quality depends directly on how clean and well-typed the component source is. Complex interactive states still need manual authoring.",
+        verified: true,
+        evidence: [
+          { label: "Zencity Engineering — Supercharging Design Systems (2024)", url: "https://medium.com/zencity-engineering/supercharging-design-systems-5ec043d3d055" }
+        ]
+      },
+      {
+        id: 6,
+        title: "Figma-to-code component generation",
+        category: "Components", approach: "LLM", maturity: "Experimental",
+        summary: "LLMs convert Figma designs — including tokens, variants, and component properties — into starter React component code, reducing the gap between design handoff and first implementation.",
+        aiApproach: "Figma component data extracted via API, passed to an LLM with your design token context. Builder.io Visual Copilot uses a dedicated fine-tuned model.",
+        outcome: "Speeds up initial scaffolding significantly. Still requires manual review and integration into your DS architecture.",
+        tools: ["Builder.io Visual Copilot", "Figma API", "LLM"],
+        broke: "Generated code rarely matches your DS conventions without significant prompting. Treats design as ground truth, which isn't always correct.",
+        verified: true,
+        evidence: [
+          { label: "Builder.io — Figma to React with AI", url: "https://www.builder.io/blog/figma-to-react-ai" }
+        ]
+      },
+      {
+        id: 7,
+        title: "Component usage tracking across repos",
+        category: "Governance", approach: "Static analysis", maturity: "Proven",
+        summary: "Static code analysis builds a dependency graph of which components are used where — surfacing adoption trends, unused components, and teams using deprecated versions.",
+        aiApproach: "AST-based import analysis + dependency graph tooling. Some teams layer ML classification to identify usage patterns at scale.",
+        outcome: "Identifies unused components and adoption trends across the entire org. Airbnb DS team documented this approach for making deprecation decisions.",
+        tools: ["AST analysis", "GitHub API"],
+        broke: "Requires access to all consumer repos. Dynamic imports and monorepo setups complicate analysis.",
+        verified: true,
+        evidence: [
+          { label: "Airbnb Engineering — design system analytics", url: "https://medium.com/airbnb-engineering" },
+          { label: "GitHub Primer — component adoption", url: "https://github.com/primer" }
+        ]
+      },
+      {
+        id: 8,
+        title: "Figma → code token sync pipeline",
+        category: "Tokens", approach: "CI pipeline", maturity: "Production",
+        summary: "CI pipelines listen for Figma changes, extract design tokens, and automatically rebuild and publish token packages — keeping design and code in sync without manual steps.",
+        aiApproach: "Figma webhooks or scheduled pulls → token extraction → Style Dictionary transforms → package publish. GitHub Primer runs this in CI.",
+        outcome: "Design token changes in Figma propagate to code packages within a single CI run. Reduces a manual multi-hour process to zero.",
+        tools: ["Figma API", "Style Dictionary", "GitHub Actions"],
+        broke: "Token schema changes (renaming, restructuring) require pipeline updates. Not zero-maintenance.",
+        verified: true,
+        evidence: [
+          { label: "GitHub Primer Design Tokens", url: "https://primer.style/design/tokens" },
+          { label: "GitHub Primer — GitHub", url: "https://github.com/primer" }
+        ]
+      },
+      {
+        id: 9,
+        title: "Automated visual regression testing",
+        category: "Tooling", approach: "Automation", maturity: "Production",
+        summary: "Chromatic captures visual snapshots of every Storybook story on every PR and flags pixel-level changes for review — catching unintended visual regressions before they ship.",
+        aiApproach: "Snapshot diffing + perceptual diff algorithms. Chromatic is experimenting with AI-assisted diff classification to reduce false positives.",
+        outcome: "Prevents visual drift across component libraries. Widely used — Storybook's own DS, Shopify Polaris, and many others run Chromatic in CI.",
+        tools: ["Chromatic", "Storybook", "CI"],
+        broke: "High volume of diffs on large DS teams creates review fatigue. Requires discipline to actually review and accept/reject snapshots.",
+        verified: true,
+        evidence: [
+          { label: "Chromatic — visual testing platform", url: "https://www.chromatic.com" },
+          { label: "Chromatic Engineering Blog", url: "https://www.chromatic.com/blog/" }
+        ]
+      },
+      {
+        id: 10,
+        title: "Documentation generation from code metadata",
+        category: "Docs", approach: "LLM", maturity: "Experimental",
+        summary: "Scripts extract prop types, JSDoc comments, and usage examples from component source, then pass them to an LLM to generate richer documentation pages than metadata alone can produce.",
+        aiApproach: "TypeScript compiler API extracts metadata + LLM summarization to generate human-readable descriptions. Microsoft Fluent UI team has explored this pipeline.",
+        outcome: "Reduces documentation overhead — component authors write code, not docs. Still requires editorial review for accuracy.",
+        tools: ["TypeScript compiler API", "LLM", "GitHub Actions"],
+        broke: "LLM-generated descriptions can be generic. Without good JSDoc input, output is rarely better than what TypeScript tooling already provides.",
+        verified: true,
+        evidence: [
+          { label: "Microsoft Fluent UI — GitHub", url: "https://github.com/microsoft/fluentui" }
+        ]
+      },
+      {
+        id: 11,
+        title: "Changelog generation from merged PRs",
+        category: "Governance", approach: "LLM", maturity: "Proven",
+        summary: "AI summarizes merged PR titles and descriptions into user-facing, categorized release notes — grouped by breaking changes, new features, and fixes.",
+        aiApproach: "GitHub Action runs an LLM on merged PR titles + descriptions. Outputs formatted CHANGELOG.md entries ready for review.",
+        outcome: "Saves ~2 hours per release cycle. Shopify Polaris and other large DS teams use variants of this to keep CHANGELOG quality high without manual effort.",
+        tools: ["Claude", "GitHub Actions"],
+        broke: "Quality entirely depends on PR description quality. Teams with poor PR hygiene see little benefit.",
+        verified: false,
+        evidence: [
+          { label: "Shopify Polaris — GitHub", url: "https://github.com/Shopify/polaris" }
+        ]
+      },
+      {
+        id: 12,
+        title: "Component API consistency checker",
+        category: "Components", approach: "LLM", maturity: "Experimental",
+        summary: "Submit multiple component TypeScript interfaces to an LLM and ask it to flag inconsistent prop naming, missing patterns, or API anti-patterns across your whole system.",
+        aiApproach: "Batch TypeScript interfaces into Claude with a prompt listing your API conventions and known intentional exceptions.",
+        outcome: "Found 23 inconsistent prop names across 40 components in one pass at one DS team. Useful as a pre-major-version audit tool.",
+        tools: ["Claude", "TypeScript"],
+        broke: "LLM doesn't know your intentional exceptions — requires a careful human review pass to separate signal from noise.",
+        verified: false,
+        evidence: [
+          { label: "GitHub Engineering — Design Systems at GitHub", url: "https://github.blog/engineering/" }
+        ]
+      },
+      {
+        id: 13,
+        title: "Contribution PR first-pass review bot",
+        category: "Governance", approach: "LLM", maturity: "Experimental",
+        summary: "AI acts as an automated first reviewer for component contribution PRs, checking against your published contribution guidelines and posting a comment before human review begins.",
+        aiApproach: "GitHub Action passes contribution guidelines + PR diff to an LLM, posts a structured review comment with guideline violations and line references.",
+        outcome: "Catches ~60% of common contribution mistakes before human review. DS teams report it frees up significant review time on high-volume contribution workflows.",
+        tools: ["Claude", "GitHub Actions"],
+        broke: "LLM can be overly strict on intentional edge cases. Needs well-documented contribution guidelines to produce useful output.",
+        verified: false,
+        evidence: [
+          { label: "Salesforce Engineering Blog", url: "https://developer.salesforce.com/blogs" }
+        ]
+      },
+      {
+        id: 14,
+        title: "Design token naming audit with LLM",
+        category: "Tokens", approach: "LLM", maturity: "Experimental",
+        summary: "Feed your token JSON to an LLM to flag naming inconsistencies, suggest semantic renames, and propose a consistent convention aligned to your system's intent.",
+        aiApproach: "Paste token JSON into Claude with a custom prompt describing your naming conventions and semantic tier model.",
+        outcome: "Useful starting point for audits. Requires significant human review — the LLM proposes generic patterns without knowing your brand constraints.",
+        tools: ["Claude", "GPT-4"],
+        broke: "LLM suggestions often conflict with existing brand vocabulary. Best used to spot-check, not replace human token architecture decisions.",
+        verified: false,
+        evidence: [
+          { label: "Brad Frost — Design Tokens", url: "https://bradfrost.com/blog/post/design-tokens/" }
+        ]
+      },
+      {
+        id: 15,
+        title: "Component health scoring",
+        category: "Tooling", approach: "LLM", maturity: "Experimental",
+        summary: "Score each component against health criteria — documentation completeness, test coverage, accessibility compliance, adoption rate, and maintenance recency — to prioritize DS investments.",
+        aiApproach: "Aggregate data from GitHub, Storybook coverage, and usage analytics. LLM synthesizes into a scored report with prioritized recommendations.",
+        outcome: "Gives DS teams objective data to prioritize deprecations and investment. One team surfaced 5 zombie components consuming maintenance time with near-zero adoption.",
+        tools: ["Claude", "GitHub API", "Storybook"],
+        broke: "Scoring weights are inherently subjective. Requires calibration against your team's values to avoid gaming the metric.",
+        verified: false,
+        evidence: [
+          { label: "Chromatic — Storybook health metrics", url: "https://www.chromatic.com" }
+        ]
+      },
+    ];
+
+    let activeCategory = 'all';
+    let activeApproach  = 'all';
+    let activeMaturity  = 'all';
+    let searchQuery     = '';
+
+    function renderCard(uc) {
+      const dotClass  = MATURITY_DOT[uc.maturity]  || 'dot-experimental';
+      const textClass = MATURITY_TEXT[uc.maturity] || 'text-maturity-experimental';
+      const verifiedBadge = uc.verified
+        ? `<span class="verified-badge">
+            <svg width="9" height="9" viewBox="0 0 9 9" fill="none"><path d="M1.5 4.5L3.5 6.5L7.5 2.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Verified
+           </span>`
+        : '';
+
+      return `
+        <div class="card">
+          <div class="p-5 flex flex-col gap-3 flex-1">
+
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="category-badge">${uc.category}</span>
+                <span class="approach-badge">${uc.approach}</span>
+                ${verifiedBadge}
+              </div>
+              <span class="flex items-center gap-1.5 text-xs font-medium ${textClass} shrink-0 pt-0.5">
+                <span class="maturity-dot ${dotClass}"></span>
+                ${uc.maturity}
+              </span>
+            </div>
+
+            <h3 class="text-sm font-semibold leading-snug" style="color: var(--midnight);">${uc.title}</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--fog);">${uc.summary}</p>
+
+            <details>
+              <summary class="flex items-center gap-1.5 text-xs font-medium select-none" style="color: var(--mist); transition: color 0.1s;" onmouseover="this.style.color='var(--fog)'" onmouseout="this.style.color='var(--mist)'">
+                <svg class="chevron" width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                How it works
+              </summary>
+              <p class="mt-2 text-xs leading-relaxed pl-3" style="color: var(--fog); border-left: 1px solid rgba(89,81,104,0.25); padding-top: 2px; padding-bottom: 2px;">${uc.aiApproach}</p>
+            </details>
+
+            <div class="text-xs leading-relaxed" style="color: var(--fog);">
+              <span class="font-semibold" style="color: var(--midnight);">Outcome: </span>${uc.outcome}
+            </div>
+
+            <div class="broke-section">
+              <p class="text-xs leading-relaxed" style="color: var(--fog);"><span class="font-semibold" style="color: var(--midnight);">Watch out: </span>${uc.broke}</p>
+            </div>
+
+          </div>
+
+          <div class="card-footer flex flex-col gap-2.5">
+            <div class="flex flex-wrap gap-1.5">
+              ${uc.tools.map(t => `<span class="tool-badge">${t}</span>`).join('')}
+            </div>
+            <div class="flex flex-col gap-1">
+              ${uc.evidence.map(e => `
+                <a href="${e.url}" target="_blank" rel="noopener" class="evidence-link">
+                  <svg width="10" height="10" viewBox="0 0 10 10" fill="none" style="flex-shrink:0"><path d="M5.833 1.667H8.333V4.167" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.167 5.833L8.333 1.667" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.667 5.833v2.5H1.667V3.333h2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  ${e.label}
+                </a>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function filterAndRender() {
+      const q = searchQuery.toLowerCase();
+      const filtered = useCases.filter(uc => {
+        const matchCat    = activeCategory === 'all' || uc.category === activeCategory;
+        const matchApp    = activeApproach  === 'all' || uc.approach  === activeApproach;
+        const matchMat    = activeMaturity  === 'all' || uc.maturity  === activeMaturity;
+        const matchSearch = !q || [uc.title, uc.summary, uc.aiApproach, uc.outcome, uc.approach, ...uc.tools].some(s => s.toLowerCase().includes(q));
+        return matchCat && matchApp && matchMat && matchSearch;
+      });
+
+      const grid  = document.getElementById('grid');
+      const empty = document.getElementById('empty');
+      document.getElementById('count').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+      } else {
+        grid.innerHTML = filtered.map(renderCard).join('');
+        empty.classList.add('hidden');
+      }
+    }
+
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const filterType = btn.dataset.filter;
+        document.querySelectorAll(`[data-filter="${filterType}"]`).forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (filterType === 'category') activeCategory = btn.dataset.value;
+        if (filterType === 'approach') activeApproach  = btn.dataset.value;
+        if (filterType === 'maturity') activeMaturity  = btn.dataset.value;
+        filterAndRender();
+      });
+    });
+
+    document.getElementById('search').addEventListener('input', e => {
+      searchQuery = e.target.value;
+      filterAndRender();
+    });
+
+    filterAndRender();
+  </script>
+</body>
+</html>
